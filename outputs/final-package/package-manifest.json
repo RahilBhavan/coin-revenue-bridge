@@ -3,12 +3,12 @@
   "status": "DESCRIPTIVE / NOT A FORECAST",
   "evidence_cutoff": "2026-09-20",
   "extension_evidence_cutoff": "2026-10-25",
-  "file_count": 47,
+  "file_count": 30,
   "files": [
     {
       "path": "README.md",
-      "bytes": 3551,
-      "sha256": "2d5d68539cee4b1bad478c98c2e9b0ad51010bca4bc6d2b8051ea282f2002373"
+      "bytes": 3554,
+      "sha256": "5d8824c9745b57458d5fdd7ebbb2b011e8eca9eb964cb22ca4fff1fffbba50a6"
     },
     {
       "path": "ai-contribution.md",
@@ -57,8 +57,8 @@
     },
     {
       "path": "demo-script.md",
-      "bytes": 3235,
-      "sha256": "d0103ed9a0227b4be69e17b2c0199cad7950d803752169117531ec65aeca430a"
+      "bytes": 3232,
+      "sha256": "0e6ab6ee4092eb066ac56a102fc8580338302747c6ac369676f6cf174174a44e"
     },
     {
       "path": "demo.html",
@@ -101,99 +101,14 @@
       "sha256": "c2d71b197cc7da5bb8b5b13a87ee7e49ca88d5ab493574cc30554f052d7f7dda"
     },
     {
-      "path": "raw-sources/coin-20251231-10k.html",
-      "bytes": 3217081,
-      "sha256": "54b98a8bacc795a1fc0bb65613793ce18a172c276b5cb399f3c6cbc24208d688"
-    },
-    {
-      "path": "raw-sources/coin-20260331-10q.html",
-      "bytes": 1560215,
-      "sha256": "dea2d2096fdece21016fac4f474e0017481e3da198d8d50d68027628fa61a6a7"
-    },
-    {
-      "path": "raw-sources/coin-20260630-10q.html",
-      "bytes": 1876426,
-      "sha256": "bec512d5e5dbc73c8e13d82e6f772c1e3bd4479e3621ca4f352afb84c28bcbad"
-    },
-    {
-      "path": "raw-sources/q1-2024-shareholder-letter.html",
-      "bytes": 73487,
-      "sha256": "072570b217459612c2b179559c77fd8ca93dde3c51d14236978edb9ffdc1b7a6"
-    },
-    {
-      "path": "raw-sources/q1-2025-shareholder-letter.html",
-      "bytes": 1338420,
-      "sha256": "f85512aabb5d31be302675a5093344d1c2089600ed6ba49ecd45b850ab86db30"
-    },
-    {
-      "path": "raw-sources/q1-2026-earnings-deck.html",
-      "bytes": 53421,
-      "sha256": "5a62a6ecc2ccbdcb4b63af75060b63c68a929a4595066d8e32f744f14abf43ee"
-    },
-    {
-      "path": "raw-sources/q2-2024-shareholder-letter.html",
-      "bytes": 492473,
-      "sha256": "c4ad14ec78894a3f7f0bf53bb94272c67ca759cfb4e9d77f762dae0db072d983"
-    },
-    {
-      "path": "raw-sources/q2-2025-shareholder-letter.html",
-      "bytes": 1458651,
-      "sha256": "1af6ae1124356154d6583437e5d3ebc91acab60f73b9809756a6ed5ab14d578b"
-    },
-    {
-      "path": "raw-sources/q2-2026-earnings-deck.html",
-      "bytes": 91343,
-      "sha256": "b5b9dc79294f182b330ffaedc5ef6904f1488b79299674df26f95ce7ea103087"
-    },
-    {
-      "path": "raw-sources/q3-2023-shareholder-letter.html",
-      "bytes": 80087,
-      "sha256": "f6ebbe03dd52843830b408e76a18a034157c2c7f2e99658677df17d9deef39d8"
-    },
-    {
-      "path": "raw-sources/q3-2024-shareholder-letter.html",
-      "bytes": 1335859,
-      "sha256": "7c2282bd50be02157f5e1dfe27456fbad2bc88c8339b7d93201818aef2b9ffb1"
-    },
-    {
-      "path": "raw-sources/q3-2025-shareholder-letter.html",
-      "bytes": 1325895,
-      "sha256": "c8cac51f49e803d015b3200bfba32be8a2fee23a77e5a3eb8d7e119b199e0a51"
-    },
-    {
-      "path": "raw-sources/q4-2023-shareholder-letter.html",
-      "bytes": 84989,
-      "sha256": "802d0ea566d55506930102bf4eaefe702dfa0c4e17ff11b2721f1b20a0d48fef"
-    },
-    {
-      "path": "raw-sources/q4-2024-shareholder-letter.html",
-      "bytes": 1650202,
-      "sha256": "7901f5d834ac27f9de99ceddb62e7fa734e56c004ae208be30680103f4202304"
-    },
-    {
-      "path": "raw-sources/q4-2025-shareholder-letter.html",
-      "bytes": 1381129,
-      "sha256": "54401431cd806489a45cdcdce3940d659906db19a63ea18ccd99de7c07f07f0a"
-    },
-    {
-      "path": "raw-sources/sec-submissions-cik0001679788-20261025.json",
-      "bytes": 159216,
-      "sha256": "de4b03da095ad880baf0f4738ca80f8ab5639972d3fbb6d430f92462de3d63ad"
-    },
-    {
-      "path": "raw-sources/sec-submissions-cik0001679788.json",
-      "bytes": 159340,
-      "sha256": "7c185c66912c187879de4163569920b4d34b04771a517860cca1b992eb67615c"
-    },
-    {
       "path": "reported-metrics.csv",
       "bytes": 9245,
       "sha256": "10afe8498ef071cc941078f9f5f3cfecfdba377851730728baefe52fe0ddc40c"
     },
     {
       "path": "reproduce.py",
-      "bytes": 1398,
-      "sha256": "d97a3a7df9757d287f82fc92936487b4b583d7866cfd282affea603860ce6304"
+      "bytes": 1945,
+      "sha256": "698624b94c41836d537ccb60881d9b035daba3457358d9762007d44f30e9d89d"
     },
     {
       "path": "revenue-analysis.xlsx",
@@ -222,8 +137,8 @@
     },
     {
       "path": "source-register.csv",
-      "bytes": 8882,
-      "sha256": "b30c93b37f21399da1dd22c3bcee7fe9cdda31a0b23b5b0bef8aabdf5e94dd18"
+      "bytes": 8915,
+      "sha256": "155114f9cd954eae7eb0aca333e75aae48f43232e858f76cae0b67a0b5e3d827"
     },
     {
       "path": "validation-evidence.json",

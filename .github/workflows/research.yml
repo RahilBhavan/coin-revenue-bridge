@@ -1,0 +1,22 @@
+name: Research release checks
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m playwright install --with-deps chromium firefox
+      - run: npm install --prefix work/accessibility --no-audit --no-fund axe-core@4.14.1
+      - run: bash research/validate.sh
+      - run: python scripts/prepare_site_dist.py work/candidate
+      - run: python research/release.py work/candidate
+      - run: diff -u study/index.html work/candidate/index.html
+      - run: python research/verify.py study work/screens work/accessibility/node_modules/axe-core/axe.min.js

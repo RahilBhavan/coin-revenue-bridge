@@ -1,0 +1,2 @@
+observation_id,period,period_end,metric_name,value_decimal,unit,definition_family,original_or_recast,source_id,published_at_utc,evidence_locator,evidence_note,reviewer_status
+OBS-2026Q1-VOL-ORIG,2026-Q1,2026-03-31,consumer_trading_volume,36,USD_billions,VOL-SPOT-ROUTED-HALF-Q4-2025,original,SRC-Q1-2026-10Q,2026-05-07T20:20:01Z,"Trading Volume table, Consumer (in billions)",10-Q Trading Volume under the Q4 2025 routed-volume definition; whole billions. The Q2 2026 deck later reports 33.8 on a narrower basis that excludes Stablecoin Trading Volume.,reviewed

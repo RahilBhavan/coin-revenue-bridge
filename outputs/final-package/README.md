@@ -30,7 +30,7 @@ Use the Q3-to-Q4 2024 consumer transaction revenue bridge and editable planning 
 - `analysis.sql` - fixed-order SQL decomposition.
 - `schema.sql` and `reproduce.py` - package-local executable reproduction path.
 - `source-register.csv` - SEC accessions, URLs, timestamps, package-local paths, and SHA-256 hashes.
-- `raw-sources/` - frozen SEC source documents covered by the source register.
+- `../../data/raw/` - frozen SEC source documents covered by the source register.
 - `overlap-reconciliation.csv` - repeated-quarter reconciliation across SEC tables.
 - `ai-contribution.md` - tool contribution and human-review boundary.
 - `package-manifest.json` - artifact hashes and sizes.

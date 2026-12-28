@@ -51,7 +51,25 @@ def site_number_problems(html: str, final_dir: Path) -> list:
     expected = [money(first["total_change_mm"]), money(first["yield_effect_mm"])]
     expected += [money(row["volume_effect_mm"]) for row in attribution.values()]
     expected += [money(row["implied_revenue_mm"]) for row in scenarios]
-    return [value for value in expected if value not in html]
+    if 'Coinbase revenue quality' in html:
+        import re
+        tables=re.findall(r"<table>.*?</table>",html,re.S)
+        failures=[]
+        if len(tables)!=2: return ["missing allocation table"]
+        for table,file,precision in zip(tables,["bridge-attribution","latest-bridge"],[1,3]):
+            with (final_dir/(file+".csv")).open() as f:
+                for row in csv.DictReader(f):
+                    label=row["method"].replace("Symmetric Shapley","Average")
+                    values=[float(row[key]) for key in ("volume_effect_mm","yield_effect_mm","total_change_mm" if precision==1 else "revenue_change_mm")]
+                    expected_row=f'<tr><th scope="row">{label}</th>'+''.join(f'<td>{x:.{precision}f}</td>' for x in values)+'</tr>'
+                    if expected_row not in table: failures.append(file+" "+label)
+        return failures+[x for x in ["$1,002.5M","$1,729.3M","42%","$360.2M","$26.4M","$18.948M","178.7%","176%","cannot isolate a fee change","No forecast","23.5% to 29.7%","Q3 to Q4 2024 · USD millions","Q1 to Q2 2026 · USD millions"] if x not in html]
+    missing=[value for value in expected if value not in html]
+    import re
+    for method,row in attribution.items():
+        if not re.search(re.escape(method)+r"</strong><span[^>]*>"+re.escape(money(row["volume_effect_mm"]))+r"</span><span[^>]*>"+re.escape(money(row["yield_effect_mm"])),html):
+            missing.append(method)
+    return missing
 
 
 def prep_steps(missing: list) -> list:
@@ -186,6 +204,7 @@ def main(root: Path = ROOT) -> int:
         for step in prep_steps(missing):
             print(f"  {step}", file=sys.stderr)
         print("validation-evidence.json not updated because checks were skipped.", file=sys.stderr)
+        if not failed: return 2
     else:
         out.mkdir(parents=True, exist_ok=True)
         (out / "validation-evidence.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

@@ -62,8 +62,8 @@ Use the Q3-to-Q4 2024 consumer transaction revenue bridge and editable planning 
 - `definition-reconciliation.csv` - Q2-Q4 2025 earlier-versus-later volume vintages.
 - `analysis.sql` - fixed-order SQL decomposition.
 - `schema.sql` and `reproduce.py` - package-local executable reproduction path.
-- `source-register.csv` - SEC accessions, URLs, timestamps, package-local paths, and SHA-256 hashes.
-- `raw-sources/` - frozen SEC source documents covered by the source register.
+- `source-register.csv` - SEC accessions, URLs, timestamps, paths relative to this directory, and SHA-256 hashes.
+- `../../data/raw/` - frozen SEC source documents covered by the source register.
 - `overlap-reconciliation.csv` - repeated-quarter reconciliation across SEC tables.
 - `ai-contribution.md` - tool contribution and human-review boundary.
 - `package-manifest.json` - artifact hashes and sizes.
@@ -90,20 +90,16 @@ def main() -> int:
         if not source.exists():
             raise FileNotFoundError(source)
         target.write_bytes(source.read_bytes())
-    raw_out = OUT / "raw-sources"
-    raw_out.mkdir(exist_ok=True)
     with (ROOT / "artifacts/source-register.csv").open(newline="", encoding="utf-8") as handle:
         source_rows = list(csv.DictReader(handle))
         fieldnames = list(source_rows[0])
     for row in source_rows:
         frozen_source = ROOT / row["local_path"]
-        frozen_target = raw_out / frozen_source.name
         if not frozen_source.exists():
             raise FileNotFoundError(frozen_source)
-        frozen_target.write_bytes(frozen_source.read_bytes())
-        row["local_path"] = f"raw-sources/{frozen_source.name}"
+        row["local_path"] = f"../../data/raw/{frozen_source.name}"
     with (OUT / "source-register.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, lineterminator="\n", fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(source_rows)
     (OUT / "README.md").write_text(README, encoding="utf-8")

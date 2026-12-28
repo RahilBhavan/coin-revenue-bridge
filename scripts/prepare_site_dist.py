@@ -1,29 +1,17 @@
-#!/usr/bin/env python3
-"""Copy the reviewed public case-study bundle into the Sites static directory."""
+"""Create a fresh candidate without replacing the approved study directory."""
 
-from __future__ import annotations
-
-import shutil
 from pathlib import Path
+import argparse, subprocess, sys
 
-
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "outputs" / "public-case-study"
-TARGET = ROOT / "dist"
-SOCIAL_CARD = ROOT / "docs" / "social-card.png"
-
-
-def main() -> int:
-    if TARGET.exists():
-        shutil.rmtree(TARGET)
-    TARGET.mkdir()
-    for source in sorted(SOURCE.iterdir()):
-        if source.is_file():
-            (TARGET / source.name).write_bytes(source.read_bytes())
-    (TARGET / SOCIAL_CARD.name).write_bytes(SOCIAL_CARD.read_bytes())
-    print(f"prepared {len(list(TARGET.iterdir()))} static files in {TARGET}")
-    return 0
-
-
+root = Path(__file__).resolve().parents[1]
 if __name__ == "__main__":
-    raise SystemExit(main())
+    p = argparse.ArgumentParser()
+    p.add_argument("output", type=Path, help="New, empty candidate directory")
+    out = p.parse_args().output.resolve()
+    out.mkdir(exist_ok=True, parents=True)
+    if any(out.iterdir()):
+        raise SystemExit("Select an empty directory to prevent mixing revisions")
+    for script in ["check", "export", "manifest"]:
+        subprocess.run(
+            [sys.executable, "research/" + script + ".py", out], cwd=root, check=True
+        )

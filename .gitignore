@@ -29,3 +29,7 @@ work/tmp/
 
 # Local virtualenv for requirements-dev.txt
 .venv/
+# Generated historical exports
+outputs/final-package/raw-sources/
+outputs/executive-package/
+outputs/coin-revenue-bridge-executive-package.zip
