@@ -8,6 +8,8 @@ permissions:
   contents: read
 
 jobs:
+  research:
+    uses: ./.github/workflows/research.yml
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

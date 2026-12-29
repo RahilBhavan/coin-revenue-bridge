@@ -31,14 +31,34 @@ REQUIRED_COLUMNS = {
     "reviewer_status",
 }
 PROCESSED_COLUMNS = {
-    "observation_id", "period", "period_end", "metric_name", "value_decimal",
-    "unit", "definition_family", "original_or_recast", "source_id",
-    "published_at_utc", "evidence_locator", "evidence_note", "reviewer_status",
+    "observation_id",
+    "period",
+    "period_end",
+    "metric_name",
+    "value_decimal",
+    "unit",
+    "definition_family",
+    "original_or_recast",
+    "source_id",
+    "published_at_utc",
+    "evidence_locator",
+    "evidence_note",
+    "reviewer_status",
 }
 ANALYTICS_READY_COLUMNS = {
-    "observation_id", "period", "period_end", "metric_name", "value_decimal",
-    "currency", "scale", "definition_family", "metric_definition_family",
-    "vintage_status", "source_id", "published_at", "analysis_use",
+    "observation_id",
+    "period",
+    "period_end",
+    "metric_name",
+    "value_decimal",
+    "currency",
+    "scale",
+    "definition_family",
+    "metric_definition_family",
+    "vintage_status",
+    "source_id",
+    "published_at",
+    "analysis_use",
 }
 
 
@@ -164,36 +184,91 @@ def ingest_csv(connection: sqlite3.Connection, path: Path) -> int:
                     start_month = 1 + (int(quarter) - 1) * 3
                     period_start = f"{int(year):04d}-{start_month:02d}-01"
                 except (ValueError, AttributeError) as error:
-                    raise AnalysisError(f"invalid processed row at line {line_number}") from error
+                    raise AnalysisError(
+                        f"invalid processed row at line {line_number}"
+                    ) from error
                 row = {
                     **row,
                     "period_start": period_start,
                     "currency": currency,
                     "scale": scale,
-                    "definition_id": row.get("metric_definition_family", row["definition_family"]),
-                    "original_or_recast": row.get("vintage_status", row.get("original_or_recast")),
-                    "published_at": row.get("published_at", row.get("published_at_utc"))[:10],
-                    "evidence_class": row.get("evidence_locator", "normalized_source_row"),
-                    "reviewer_status": row.get("reviewer_status", "normalized_from_reviewed_source"),
+                    "definition_id": row.get(
+                        "metric_definition_family", row["definition_family"]
+                    ),
+                    "original_or_recast": row.get(
+                        "vintage_status", row.get("original_or_recast")
+                    ),
+                    "published_at": row.get(
+                        "published_at", row.get("published_at_utc")
+                    )[:10],
+                    "evidence_class": row.get(
+                        "evidence_locator", "normalized_source_row"
+                    ),
+                    "reviewer_status": row.get(
+                        "reviewer_status", "normalized_from_reviewed_source"
+                    ),
                     "analysis_use": row.get("analysis_use", "descriptive_only"),
                 }
             if row["metric_name"] not in {REVENUE, VOLUME}:
                 raise AnalysisError(f"unsupported metric at line {line_number}")
             _iso_date(row["period_end"], "period_end")
+            if (
+                is_analytics_ready
+                and row["metric_name"] == VOLUME
+                and row["scale"] != "billions"
+            ):
+                raise AnalysisError("normalized consumer volume requires billions")
             _iso_date(row["period_start"], "period_start")
+            end = date.fromisoformat(row["period_end"])
+            _prior_quarter(row["period_end"])
+            if row["period_start"] != date(end.year, end.month - 2, 1).isoformat():
+                raise AnalysisError("inconsistent quarter boundaries")
+            if row["currency"] != "USD" or row["scale"] not in {"millions", "billions"}:
+                raise AnalysisError("expected USD millions or billions")
+            if row["metric_name"] == REVENUE and row["scale"] != "millions":
+                raise AnalysisError("expected revenue in USD millions")
+            if row.get("analysis_use", "descriptive_only") not in {
+                "synthetic_test",
+                "descriptive_only",
+                "forecast_eligible",
+            }:
+                raise AnalysisError("unknown analysis_use")
+            if (
+                row.get("analysis_use") == "synthetic_test"
+                and row["evidence_class"] != "synthetic_fixture"
+            ):
+                raise AnalysisError("synthetic mode requires fixture evidence")
             _iso_date(row["published_at"], "published_at")
             _decimal(row["value_decimal"], "value_decimal")
             if not all(row[column].strip() for column in REQUIRED_COLUMNS):
                 raise AnalysisError(f"blank required value at line {line_number}")
             columns = (
-                "observation_id", "metric_name", "period_start", "period_end",
-                "value_decimal", "currency", "scale", "definition_id",
-                "definition_family", "original_or_recast", "source_id", "published_at",
-                "evidence_class", "reviewer_status",
+                "observation_id",
+                "metric_name",
+                "period_start",
+                "period_end",
+                "value_decimal",
+                "currency",
+                "scale",
+                "definition_id",
+                "definition_family",
+                "original_or_recast",
+                "source_id",
+                "published_at",
+                "evidence_class",
+                "reviewer_status",
             )
-            rows.append(tuple(row[column] for column in columns) + (
-                row.get("analysis_use", "synthetic_test"),
-            ))
+            rows.append(
+                tuple(row[column] for column in columns)
+                + (
+                    row.get(
+                        "analysis_use",
+                        "synthetic_test"
+                        if row["evidence_class"] == "synthetic_fixture"
+                        else "descriptive_only",
+                    ),
+                )
+            )
     try:
         with connection:
             connection.executemany(
@@ -255,7 +330,20 @@ def _prior_quarter(period: str) -> str:
     return date(*previous).isoformat()
 
 
-def comparable_quarter_count(connection: sqlite3.Connection, definition_family: str) -> int:
+def trailing_run(periods, end):
+    count = 0
+    while end in periods:
+        count += 1
+        end = _prior_quarter(end)
+    return count
+
+
+def comparable_quarter_count(
+    connection: sqlite3.Connection,
+    definition_family: str,
+    cutoff="9999-12-31",
+    target="9999-12-31",
+) -> int:
     """Longest run of consecutive quarters with both metrics under one definition family.
 
     Original and recast vintages of the same quarter count once. Quarters under a
@@ -263,19 +351,25 @@ def comparable_quarter_count(connection: sqlite3.Connection, definition_family: 
     """
     revenue_family, volume_family = _component_families(definition_family)
     rows = connection.execute(
-        "SELECT metric_name, period_end FROM reported_metric_observation "
-        "WHERE (definition_family = ? AND metric_name = ?) "
-        "OR (definition_family = ? AND metric_name = ?)",
-        (revenue_family, REVENUE, volume_family, VOLUME),
-    ).fetchall()
-    revenue = {period for metric, period in rows if metric == REVENUE}
-    volume = {period for metric, period in rows if metric == VOLUME}
-    both = revenue & volume
-    longest = run = 0
-    for period in sorted(both):
-        run = run + 1 if _prior_quarter(period) in both else 1
-        longest = max(longest, run)
-    return longest
+        "SELECT metric_name,period_end,value_decimal,currency,scale FROM reported_metric_observation "
+        "WHERE ((definition_family=? AND metric_name=?) OR (definition_family=? AND metric_name=?)) "
+        "AND published_at<=? AND period_end<?",
+        (revenue_family, REVENUE, volume_family, VOLUME, cutoff, target),
+    )
+    pairs = {}
+    for metric, period, value, currency, scale in rows:
+        pair = pairs.setdefault(period, {})
+        amount = _to_millions(_decimal(value, metric), scale)
+        if (
+            currency != "USD"
+            or (metric == VOLUME and amount <= 0)
+            or pair.get(metric, amount) != amount
+        ):
+            raise AnalysisError("invalid or conflicting quarterly observations")
+        pair[metric] = amount
+    valid = {q for q, pair in pairs.items() if len(pair) == 2}
+    ends = valid - {_prior_quarter(q) for q in valid}
+    return max((trailing_run(valid, q) for q in ends), default=0)
 
 
 def forecast_gate(counts: dict) -> dict:
@@ -299,6 +393,59 @@ def forecast_target(
     growth_floor: Decimal = Decimal("-0.50"),
     growth_ceiling: Decimal = Decimal("0.50"),
 ) -> Forecast:
+    return _fit(
+        connection,
+        target_period,
+        information_cutoff,
+        definition_family,
+        growth_floor,
+        growth_ceiling,
+        minimum=FORECAST_GATE_QUARTERS,
+    )
+
+
+def chronological_holdouts(connection, family, periods, cutoffs):
+    """Admit a complete 8+4 study before fitting four point-in-time folds.
+
+    Cutoffs are inclusive UTC dates. Require each prior disclosure by its cutoff,
+    and exclude the target period regardless of publication date.
+    """
+    if (
+        len(periods) != 12
+        or len(cutoffs) != 4
+        or any(_prior_quarter(b) != a for a, b in zip(periods, periods[1:]))
+    ):
+        raise AnalysisError("need eight consecutive training and four test quarters")
+    revenue, volume = _component_families(family)
+    for period in periods:
+        actual_pair(connection, period, family)
+        uses = connection.execute(
+            "SELECT analysis_use FROM reported_metric_observation WHERE period_end=? AND ((definition_family=? AND metric_name=?) OR (definition_family=? AND metric_name=?))",
+            (period, revenue, REVENUE, volume, VOLUME),
+        )
+        if any(use != "forecast_eligible" for (use,) in uses):
+            raise AnalysisError("holdouts require forecast_eligible observations")
+    folds = []
+    for i, cutoff in enumerate(cutoffs, 8):
+        if not periods[i - 1] <= cutoff < periods[i]:
+            raise AnalysisError("cutoff outside holdout quarter")
+        fit = _fit(connection, periods[i], cutoff, family, minimum=i)
+        if fit.input_periods != tuple(periods[:i]):
+            raise AnalysisError("fold must use precisely the declared history")
+        folds.append(fit)
+    return folds
+
+
+def _fit(
+    connection: sqlite3.Connection,
+    target_period: str,
+    information_cutoff: str,
+    definition_family: str,
+    growth_floor: Decimal = Decimal("-0.50"),
+    growth_ceiling: Decimal = Decimal("0.50"),
+    *,
+    minimum: int,
+) -> Forecast:
     """Forecast one quarter from only compatible observations public by cutoff."""
     _iso_date(target_period, "target_period")
     _iso_date(information_cutoff, "information_cutoff")
@@ -306,42 +453,73 @@ def forecast_target(
         raise AnalysisError("growth floor exceeds ceiling")
     revenue_family, volume_family = _component_families(definition_family)
     analysis_uses = {
-        row[0] for row in connection.execute(
+        r[0]
+        for r in connection.execute(
             "SELECT DISTINCT analysis_use FROM reported_metric_observation "
-            "WHERE (definition_family = ? OR definition_family = ?)",
-            (revenue_family, volume_family),
+            "WHERE ((definition_family=? AND metric_name=?) OR (definition_family=? AND metric_name=?)) "
+            "AND published_at<=? AND period_end<?",
+            (
+                revenue_family,
+                REVENUE,
+                volume_family,
+                VOLUME,
+                information_cutoff,
+                target_period,
+            ),
         )
     }
     if "descriptive_only" in analysis_uses:
-        count = comparable_quarter_count(connection, definition_family)
-        raise AnalysisError(
-            "forecast mode refused: selected observations are descriptive_only "
-            f"({count} of {FORECAST_GATE_QUARTERS} comparable quarters)"
+        count = comparable_quarter_count(
+            connection, definition_family, information_cutoff, target_period
         )
+        raise AnalysisError(
+            f"forecast mode refused: selected observations are descriptive_only ({count} of {FORECAST_GATE_QUARTERS} comparable quarters)"
+        )
+    if analysis_uses and analysis_uses not in (
+        {"synthetic_test"},
+        {"forecast_eligible"},
+    ):
+        raise AnalysisError("unknown or mixed analysis_use")
     metric_period_rows = connection.execute(
         "SELECT metric_name, period_end, value_decimal, currency, scale "
         "FROM reported_metric_observation "
         "WHERE ((definition_family = ? AND metric_name = ?) "
         "OR (definition_family = ? AND metric_name = ?)) "
         "AND published_at <= ? AND period_end < ?",
-        (revenue_family, REVENUE, volume_family, VOLUME, information_cutoff, target_period),
+        (
+            revenue_family,
+            REVENUE,
+            volume_family,
+            VOLUME,
+            information_cutoff,
+            target_period,
+        ),
     ).fetchall()
     revenue_periods = {row[1] for row in metric_period_rows if row[0] == REVENUE}
     volume_periods = {row[1] for row in metric_period_rows if row[0] == VOLUME}
     if revenue_periods != volume_periods:
-        raise AnalysisError("missing revenue or volume for a compatible historical period")
-    if "forecast_eligible" in analysis_uses and len(revenue_periods) < FORECAST_GATE_QUARTERS:
         raise AnalysisError(
-            f"forecast mode requires at least {FORECAST_GATE_QUARTERS} comparable historical quarters"
+            "missing revenue or volume for a compatible historical period"
         )
+    if (
+        "forecast_eligible" in analysis_uses
+        and trailing_run(revenue_periods, _prior_quarter(target_period)) < minimum
+    ):
+        raise AnalysisError(
+            f"forecast mode requires at least {minimum} consecutive comparable historical quarters"
+        )
+    if "forecast_eligible" in analysis_uses and information_cutoff >= target_period:
+        raise AnalysisError("forecast cutoff must precede target end")
     variants = {}
     currencies_by_period = {}
     for metric, period, value, currency, scale in metric_period_rows:
         variants.setdefault((metric, period), set()).add((value, currency, scale))
         currencies_by_period.setdefault(period, set()).add(currency)
     if any(len(values) != 1 for values in variants.values()):
-        raise AnalysisError("conflicting overlapping observations require reconciliation")
-    if any(len(currencies) != 1 for currencies in currencies_by_period.values()):
+        raise AnalysisError(
+            "conflicting overlapping observations require reconciliation"
+        )
+    if any(currencies != {"USD"} for currencies in currencies_by_period.values()):
         raise AnalysisError("revenue and volume currencies are incompatible")
     sql_path = Path(__file__).resolve().parents[2] / "sql" / "cutoff_inputs.sql"
     rows = connection.execute(
@@ -359,7 +537,9 @@ def forecast_target(
             (target_period,),
         ).fetchone()
         if other_history:
-            raise AnalysisError("incompatible definition family or no compatible history")
+            raise AnalysisError(
+                "incompatible definition family or no compatible history"
+            )
         raise AnalysisError("no compatible history available by information cutoff")
 
     periods = [row[0] for row in rows]
@@ -513,19 +693,23 @@ def actual_pair(
         _iso_date(information_cutoff, "information_cutoff")
         parameters.append(information_cutoff)
     rows = connection.execute(
-        "SELECT metric_name, value_decimal, scale FROM reported_metric_observation "
+        "SELECT metric_name, value_decimal, scale, currency FROM reported_metric_observation "
         "WHERE period_end = ? AND ((definition_family = ? AND metric_name = ?) "
         "OR (definition_family = ? AND metric_name = ?))" + cutoff_clause,
         parameters,
     ).fetchall()
     if len(rows) != 2:
         raise AnalysisError("target actuals are missing or ambiguous")
+    if any(r[3] != "USD" for r in rows):
+        raise AnalysisError("actuals require USD")
     values = {
         metric: _to_millions(_decimal(value, metric), scale)
-        for metric, value, scale in rows
+        for metric, value, scale, currency in rows
     }
     if set(values) != {REVENUE, VOLUME}:
         raise AnalysisError("target actual revenue and volume are required for bridge")
+    if values[VOLUME] <= 0:
+        raise AnalysisError("actuals require positive volume")
     return values[REVENUE], values[VOLUME]
 
 

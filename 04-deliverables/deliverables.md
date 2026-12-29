@@ -15,7 +15,7 @@ Updated 2026-09-20 after the evidence gate produced a **PIVOT — descriptive br
 | D-09 | `outputs/final-package/reviewer-packet.pdf` | Fast critique packet | **Complete.** Two-page challenge packet with method, sources, objections, and reviewer disposition. |
 | D-10 | `outputs/final-package/ai-contribution.md` | Ownership record | **Complete.** Tool contribution, unsupported claims, human-review boundary, and reproducibility limit. |
 | D-11 | `outputs/public-case-study/index.html` | Public-ready case-study page | **Complete locally.** Self-contained responsive page with downloadable memo, workbook, reviewer packet, and 30-second social cut. Not externally published. |
-| D-12 | `outputs/executive-package/` | Compact review set | **Complete.** Five-file executive package plus ZIP, separated from the full audit package. |
+| D-12 | `outputs/executive-package/` (generated) | Compact review set | **Complete, no longer committed.** `scripts/build_public_case_study.py` generates the five-file package and ZIP from `outputs/final-package/`. |
 | D-13 | `outputs/public-case-study/practitioner-review.md` | External-review protocol | **Complete as a workflow.** Real external human review remains explicitly not obtained. |
 
 ## Readiness gate

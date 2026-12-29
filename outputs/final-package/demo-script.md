@@ -24,7 +24,7 @@
 1. Start in a browser at normal zoom and full screen.
 2. Let the 180-second sequence autoplay or use arrow keys to shorten discussion.
 3. If challenged on a number, open `revenue-analysis.xlsx` and show the `Bridge Calculation` sheet.
-4. If challenged on provenance, open `source-register.csv` and match the quarter to its SEC accession and SHA-256; the frozen filings are in `raw-sources/`.
+4. If challenged on provenance, open `source-register.csv` and match the quarter to its SEC accession and SHA-256; the frozen filings are in `data/raw/`.
 5. End on the visible **DESCRIPTIVE / NOT A FORECAST** label.
 
 ## Claims intentionally excluded

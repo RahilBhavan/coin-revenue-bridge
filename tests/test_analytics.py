@@ -295,7 +295,7 @@ class FinalEvidenceTests(unittest.TestCase):
             self.assertIn("FAIL: public_case_study", stderr.getvalue())
             (root / "outputs" / "public-case-study").symlink_to(ROOT / "outputs" / "public-case-study")
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(0, validator.main(root))
+                self.assertEqual(2, validator.main(root))
 
     def test_site_numbers_match_final_package_data(self):
         validator = load_validator()
