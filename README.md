@@ -1,7 +1,7 @@
 # Coinbase revenue: 42% of the revenue surge remained three quarters later
 
 [![ci](https://github.com/RahilBhavan/coin-revenue-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/RahilBhavan/coin-revenue-bridge/actions/workflows/ci.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-142e28)](LICENSE)
 
 **Live:** <a href="https://coinbase.rahilbhavan.com">coinbase.rahilbhavan.com</a> · Earlier case study of the Q4 2024 jump: <a href="https://revenue.rahilbhavan.com">revenue.rahilbhavan.com</a>
 
@@ -9,7 +9,7 @@
 
 Coinbase's consumer transaction revenue rose $863.8M in Q4 2024, to $1,347.1M. It fell to $649.9M in Q2 2025, then recovered to $843.5M in Q3 2025, which left $360.2M of the increase above the Q3 2024 starting point. This project traces that path from public SEC filings and splits each change into trading volume and revenue per dollar traded. The comparison cannot identify returning customers or establish a sustainable revenue level.
 
-| Time | Read |
+| Read it in | Start here |
 |---|---|
 | 30 seconds | [The research note](https://coinbase.rahilbhavan.com), with an interactive figure |
 | 3 minutes | [The memo (PDF)](https://www.rahilbhavan.com/research/coinbase/memo.pdf) |
